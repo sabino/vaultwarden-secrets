@@ -14,3 +14,21 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --locked && python3 tests/headless.py target/debug/vws
       - run: docker stack config -c examples/swarm.yml >/dev/null
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive tests/e2e
+      - working-directory: provisioning
+        run: |
+          cp provider.lock.hcl .terraform.lock.hcl
+          terraform fmt -check
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test

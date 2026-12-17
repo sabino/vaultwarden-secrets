@@ -2,6 +2,7 @@ FROM rust:1.94-slim-trixie AS builder
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src/ src/
+COPY provisioning/ provisioning/
 RUN cargo build --locked --release
 
 FROM debian:trixie-slim

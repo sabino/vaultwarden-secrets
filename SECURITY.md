@@ -19,3 +19,7 @@ Disable affected jobs, remove membership, revoke sessions and rotate the persona
 ## Local file protection
 
 The local provider uses [RustCrypto XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.10.1/chacha20poly1305/) with a random 32-byte host key, a fresh random 24-byte nonce and authenticated profile metadata (format version, origin, email, user client ID, organization and collection). It refuses symlinked record files and permissive modes and replaces the encrypted record atomically. Keep all ancestor directories trusted. The host key is an ordinary private file, not TPM-bound. The design protects a separated ciphertext copy and detects modification. It cannot protect against full disk compromise, snapshots containing both files, rollback to a prior valid pair or a process with the same UID. Deletion does not erase backups or guarantee forensic erasure.
+
+## Provisioning
+
+Use a separate trusted operator environment. Terraform providers and executable helpers run with the operator's privileges. Verify the Terraform binary, provider lock file, backend identity, input files and environment before running. The pinned community provider handles decrypted organization keys. Restrict access to state, backups, logs and working directories. Direct registration requires server admin authority. Use invitation mode unless that authority is appropriate. The runtime needs neither Terraform nor the operator account. See [provisioning](docs/provisioning.md) for state recovery, permission boundaries and revocation.

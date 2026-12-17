@@ -1,6 +1,7 @@
 //! Linux launcher for a dedicated, collection-scoped Password Manager account.
 mod bootstrap;
 mod local;
+mod provision;
 mod vault;
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
@@ -31,6 +32,8 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Manage workload identities with Terraform and remote state
+    Provision(provision::Options),
     /// Verify identity and collection scope without printing item data
     Check,
     /// Verify both credentials before storing them in the configured keyring or local store
@@ -188,6 +191,13 @@ fn main() -> Result<std::process::ExitCode> {
         );
     }
     let a = Args::parse();
+    if let Action::Provision(options) = a.action {
+        ensure!(
+            a.config.is_none(),
+            "use provision --dir instead of --config"
+        );
+        return provision::run(options);
+    }
     let path = match a.config {
         Some(p) => p,
         None => PathBuf::from(env::var_os("HOME").context("pass --config")?)

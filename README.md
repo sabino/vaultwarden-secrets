@@ -1,6 +1,6 @@
 # Vaultwarden Secrets
 
-[![Rust checks](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml/badge.svg)](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml) · [MIT license](LICENSE) · [Deployment](docs/deployment.md) · [Security model](SECURITY.md)
+[![Rust checks](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml/badge.svg)](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml) · [MIT license](LICENSE) · [Provisioning](docs/provisioning.md) · [Deployment](docs/deployment.md) · [Security model](SECURITY.md)
 
 **Vaultwarden Secrets** (`vws`) is an independent Rust launcher for Linux jobs that need a single field from a shared Vaultwarden collection. It uses the official Bitwarden Password Manager CLI (`bw`) and a dedicated user. It is unaffiliated with Vaultwarden and Bitwarden.
 
@@ -24,6 +24,22 @@ Linux keyring / encrypted local store / mounted files / systemd / trusted JSON h
 ~~~
 
 This is a launcher for the [Password Manager CLI](https://bitwarden.com/help/cli/). It does not implement the Bitwarden Secrets Manager protocol or take a bws machine token. A personal API key authenticates a user. The user's own master password still unlocks the vault on each cold start. The credential provider handles that step for you.
+
+## Provision one identity per service
+
+Version 0.3.0 adds an operator-only Terraform workflow. Use the [backend and provisioning guide](docs/provisioning.md) to configure PostgreSQL or S3 remote state. Keep Terraform and its credentials off workload hosts.
+
+~~~sh
+# After provisioning the database and setting PG_CONN_STR
+vws provision init --pg-schema vws_production
+cp -n .vws-provision/terraform.tfvars.example .vws-provision/terraform.tfvars
+# Edit the inputs and supply operator credentials as described in the guide.
+vws provision plan
+vws provision apply
+vws provision status
+~~~
+
+Each service gets its own regular membership, collection and read-only grant. Invitations are the default. After acceptance and confirmation, use `vws provision profile` to export one credential-free configuration. Direct account registration is optional and requires a compatible server policy. Runtime commands still work without Terraform.
 
 ## Headless VPS
 

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-IMAGE = 'vws-local:0.2.0'
+IMAGE = 'vws-local:0.3.0'
 BASE = Path('/opt/vws')
 TARGETS = ('config.toml', 'client_secret', 'master_password')
 

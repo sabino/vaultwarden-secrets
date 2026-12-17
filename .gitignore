@@ -4,3 +4,11 @@
 *.key
 *.pem
 /credentials/
+
+/.vws-provision/
+**/.terraform/
+*.tfvars
+*.tfplan
+*.tfstate*
+*.auto.tfvars.json
+crash*.log

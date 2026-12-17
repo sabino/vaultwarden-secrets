@@ -3,3 +3,8 @@
 !Cargo.lock
 !src
 !src/**
+
+!provisioning
+!provisioning/main.tf
+!provisioning/provider.lock.hcl
+!provisioning/terraform.tfvars.example

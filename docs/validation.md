@@ -54,3 +54,16 @@ vws run pilot --env VWS_DEMO -- /bin/sh -c 'test "$VWS_DEMO" = test-only:allowed
 ## Version 0.2.0
 
 The local provider adds three Rust tests covering rotation, ciphertext integrity, profile binding, permissions, file links and removal. Run `cargo build --locked && python3 tests/headless.py target/debug/vws` with Python 3.11+ for a terminal lifecycle test using the synthetic bw fixture, fresh processes and an empty environment. The Swarm probe was also exercised on a live single-node Linux manager with disposable data. It validates task scheduling, mounts and binary execution; use the separate account check to verify authentication.
+
+## Version 0.3.0
+
+The operator tests use a pinned Vaultwarden provider and mock data. In a temporary copy of provisioning, copy provider.lock.hcl to .terraform.lock.hcl, then run terraform init -backend=false -lockfile=readonly, terraform validate and terraform test. Never run terraform apply directly in that template directory. Use the CLI to install a remote backend.
+
+For the real integration test, use an isolated disposable Linux Docker host, a local Docker daemon, Python 3.11+, Bash, OpenSSL, curl, Terraform 1.17.3 and the official Linux bw 2026.11.2 on PATH. The script starts a loopback-only Vaultwarden 1.37.1 server and PostgreSQL 17 database on dynamic ports. It enables registration only inside this mail-free test instance. Run with no production secrets or untrusted local users. It downloads container images and the Terraform provider. The test takes several minutes.
+
+~~~sh
+cargo build --locked --release
+tests/e2e/run.sh target/release/vws
+~~~
+
+The harness creates a temporary TLS certificate and pins it for the test CLI. Separate seed and fixture schemas contain disposable data. Only the fixture schema manages synthetic login items, which Terraform records in state. The production module never does this. The harness registers two users, verifies that a fresh client sees zero drift, checks seven generated credential markers against the provisioning state, exports profiles, enrolls with a pseudo-terminal and verifies the two permitted and two forbidden reads. It then revokes one account and checks both users again. The SMTP invitation path and live cloud infrastructure require separate environment-specific checks. The harness removes its containers and private temporary directory on normal exit.

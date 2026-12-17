@@ -16,7 +16,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: stage
-          image: vws-local:0.2.0
+          image: vws-local:0.3.0
           command: ["/bin/sh", "-ec"]
           args:
             - |

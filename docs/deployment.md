@@ -24,11 +24,11 @@ Mount files named client_secret and master_password with mode 0400 or 0600, owne
 **Docker.** Build from the repository root. The image deliberately excludes the CLI and any account data. Use a separately verified Linux bw executable readable and executable by UID 10001. In the container config use `bw = "/opt/bw/bw"`. Prepare a restricted directory containing the three files above, readable by UID 10001. Keep that directory outside the build context.
 
 ~~~sh
-docker build -t vws-local:0.2.0 .
+docker build -t vws-local:0.3.0 .
 docker run --rm --read-only --cap-drop ALL \
   -v /opt/vws/bw:/opt/bw/bw:ro \
   -v /run/vws-inputs:/run/secrets:ro \
-  vws-local:0.2.0 check
+  vws-local:0.3.0 check
 ~~~
 
 The image runs a one-shot check by default. For a real job, provide a trusted application in the image and override the command with `run pilot -- /app/program`. A container cannot set the environment of an already running neighbor.
@@ -89,7 +89,7 @@ Choose the provider in TOML so unattended jobs automatically select the same sto
 
 ## Swarm manager check utility
 
-[swarm-check.py](../examples/swarm-check.py) runs a short-lived task on the current Linux Swarm manager. It requires Python 3, a working local Docker CLI, the vws-local:0.2.0 image and a verified executable at /opt/vws/bw. Use an operator-controlled Docker context. Configure the files provider with directory /run/secrets and the container CLI path /opt/bw/bw. Store the private configuration at /opt/vws/admin/config.toml and install the utility as /opt/vws/admin/vws-swarm. Protect the admin directory with mode 0700. No node label is needed for this utility.
+[swarm-check.py](../examples/swarm-check.py) runs a short-lived task on the current Linux Swarm manager. It requires Python 3, a working local Docker CLI, the vws-local:0.3.0 image and a verified executable at /opt/vws/bw. Use an operator-controlled Docker context. Configure the files provider with directory /run/secrets and the container CLI path /opt/bw/bw. Store the private configuration at /opt/vws/admin/config.toml and install the utility as /opt/vws/admin/vws-swarm. Protect the admin directory with mode 0700. No node label is needed for this utility.
 
 ~~~sh
 /opt/vws/admin/vws-swarm probe
