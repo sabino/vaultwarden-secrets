@@ -1,10 +1,16 @@
 [package]
-name = "vws"
+name = "vaultwarden-secrets"
 version = "0.2.0"
 edition = "2024"
 description = "Run a trusted command with a field from a dedicated Vaultwarden account"
+repository = "https://github.com/sabino/vaultwarden-secrets"
+readme = "README.md"
 publish = false
 license = "MIT"
+
+[[bin]]
+name = "vws"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"

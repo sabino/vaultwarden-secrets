@@ -1,4 +1,4 @@
-# Security model
+# Vaultwarden Secrets security model
 
 Only run trusted configuration, providers, executables and children. The operator controls the machine, configuration paths and all parent directories. This is a convenience boundary for a dedicated account. It cannot isolate an untrusted caller that controls the same Unix identity. Do not run it as a privileged wrapper for arbitrary users or accept paths, commands, aliases or configurations from untrusted jobs.
 

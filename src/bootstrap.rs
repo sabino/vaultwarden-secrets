@@ -97,7 +97,7 @@ fn ask(label: &str, gui: bool) -> Result<String> {
             "--hide-text",
             "--no-markup",
             "--width=480",
-            "--title=vws • enroll service account",
+            "--title=Vaultwarden Secrets • enroll service account",
             "--text",
             label,
         ])

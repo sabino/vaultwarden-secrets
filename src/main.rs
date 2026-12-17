@@ -17,8 +17,9 @@ use zeroize::Zeroizing;
 
 #[derive(Parser)]
 #[command(
+    name = "vws",
     version,
-    about = "Pass a single Vaultwarden field to a child without printing it"
+    about = "Vaultwarden Secrets — pass one field from a shared collection to a trusted command"
 )]
 struct Args {
     /// Private TOML configuration (default ~/.config/vws/config.toml)

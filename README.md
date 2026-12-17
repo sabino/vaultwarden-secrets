@@ -1,6 +1,17 @@
-# vws
+# Vaultwarden Secrets
 
-Run a trusted Linux program with one field from a dedicated Vaultwarden account. Enroll once in your login keyring or in an encrypted local store, or supply credentials through an existing deployment platform. No additional server, database or public port is required.
+[![Rust checks](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml/badge.svg)](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml) · [MIT license](LICENSE) · [Deployment](docs/deployment.md) · [Security model](SECURITY.md)
+
+**Vaultwarden Secrets** (`vws`) is an independent Rust launcher for Linux jobs that need a single field from a shared Vaultwarden collection. It uses the official Bitwarden Password Manager CLI (`bw`) and a dedicated user. It is unaffiliated with Vaultwarden and Bitwarden.
+
+~~~sh
+# After enrollment, pass the configured password to a trusted program on stdin.
+vws run database -- /opt/app/bin/backup
+~~~
+
+Each run signs in with a fresh profile, checks the account and collection, fetches an item by UUID, then logs out before launching the program. A personal item, extra collection or wrong organization stops the launch. The child receives the selected field on stdin by default. You can opt into a `VWS_*` environment variable instead.
+
+**Where it fits.** Use it at startup or in a scheduled job. Each call performs a full sync. The fetcher can access everything the account can read, so give the account only the grants it needs. Use a separate OS identity for workloads you do not trust. See the [tested versions and limitations](docs/validation.md).
 
 ~~~text
 Linux keyring / encrypted local store / mounted files / systemd / trusted JSON helper
@@ -30,9 +41,11 @@ Run `vws enroll` once from an interactive SSH terminal as the service user. Use 
 
 1. Create a dedicated user with its own password and personal API key. Invite it to **exactly one** organization as a regular user, grant **View items** on exactly one collection with passwords visible, accept, then confirm as owner. Keep its personal vault empty. Use a disposable login for testing.
 2. Install a separately verified [bw release](https://github.com/bitwarden/clients/releases) and Rust with Cargo. This version uses GNU timeout at /usr/bin/timeout and a writable /dev/shm. Desktop enrollment also uses /usr/bin/secret-tool and a running Secret Service. Optional GUI prompts use Zenity.
-3. From the checkout, run the following as the desktop user. If a config already exists, edit it instead of installing the example.
+3. Run the following as the user who will run the jobs. If a config already exists, edit it instead of installing the example. If `command -v vws` finds another CLI, use the [side-by-side install](#other-projects-and-command-names) below instead of the Cargo install line.
 
 ~~~sh
+git clone https://github.com/sabino/vaultwarden-secrets.git
+cd vaultwarden-secrets
 cargo test --locked
 cargo install --locked --path .
 install -d -m 700 ~/.config/vws
@@ -75,3 +88,18 @@ The child starts with a minimal PATH and, in environment mode, the requested VWS
 ## Project boundaries
 
 Original launcher code is provided under MIT. The separate bw executable and external programs retain their own licenses. This repository includes no Bitwarden SDK or server code, no bundled bw binary, and no claim of official affiliation or formal clean-room certification. Review vendor licenses before distributing an image with additional tools.
+
+## Other projects and command names
+
+Several independent projects work with Vaultwarden secrets. [chennest/vws](https://github.com/chennest/vws) is a Go CLI for injecting environment variables. [Tacet](https://github.com/handsomecheung/tacet) uses a local agent. [rodaddy/vaultwarden-secrets](https://github.com/rodaddy/vaultwarden-secrets) provides a REST and MCP service. This repository focuses on a single collection, a fresh Password Manager session per job and headless credential providers.
+
+For a side-by-side install, use a dedicated prefix and call the executable by absolute path. Use a separate configuration file as well. Do not overwrite another tool's binary or configuration.
+
+~~~sh
+cargo install --locked --path . --root "$HOME/.local/opt/vaultwarden-secrets"
+install -d -m 700 "$HOME/.config/vaultwarden-secrets"
+cfg="$HOME/.config/vaultwarden-secrets/config.toml"
+test -e "$cfg" || install -m 600 examples/config.toml "$cfg"
+# Edit the file as described in step 4 before enrolling.
+"$HOME/.local/opt/vaultwarden-secrets/bin/vws" --config "$cfg" enroll
+~~~
