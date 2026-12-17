@@ -1,0 +1,20 @@
+[Unit]
+Description=Vaultwarden Secrets restricted CapRover helper
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/vws/helper.py
+Restart=on-failure
+StateDirectory=vws
+StateDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/captain/vws /run
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

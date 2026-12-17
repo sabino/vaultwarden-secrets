@@ -1,6 +1,6 @@
 # Vaultwarden Secrets
 
-[![Rust checks](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml/badge.svg)](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml) · [MIT license](LICENSE) · [Provisioning](docs/provisioning.md) · [Deployment](docs/deployment.md) · [Security model](SECURITY.md)
+[![Rust checks](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml/badge.svg)](https://github.com/sabino/vaultwarden-secrets/actions/workflows/test.yml) · [MIT license](LICENSE) · [Provisioning](docs/provisioning.md) · [CapRover pilot](docs/caprover.md) · [Deployment](docs/deployment.md) · [Security model](SECURITY.md)
 
 **Vaultwarden Secrets** (`vws`) is an independent Rust launcher for Linux jobs that need a single field from a shared Vaultwarden collection. It uses the official Bitwarden Password Manager CLI (`bw`) and a dedicated user. It is unaffiliated with Vaultwarden and Bitwarden.
 

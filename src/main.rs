@@ -2,6 +2,7 @@
 mod bootstrap;
 mod local;
 mod provision;
+mod sync;
 mod vault;
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
@@ -32,6 +33,12 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Action {
+    /// Request one synchronization per app through the restricted host helper
+    Sync(sync::Request),
+    /// Run scheduled checks through the same helper
+    Daemon(sync::Daemon),
+    #[command(hide = true)]
+    Deliver { socket: PathBuf },
     /// Manage workload identities with Terraform and remote state
     Provision(provision::Options),
     /// Verify identity and collection scope without printing item data
@@ -191,6 +198,14 @@ fn main() -> Result<std::process::ExitCode> {
         );
     }
     let a = Args::parse();
+    match &a.action {
+        Action::Sync(req) => return req.run().map(|_| std::process::ExitCode::SUCCESS),
+        Action::Daemon(d) => return d.run().map(|_| std::process::ExitCode::SUCCESS),
+        Action::Deliver { socket } => {
+            return sync::deliver(socket).map(|_| std::process::ExitCode::SUCCESS);
+        }
+        _ => {}
+    }
     if let Action::Provision(options) = a.action {
         ensure!(
             a.config.is_none(),

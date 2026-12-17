@@ -8,3 +8,5 @@
 !provisioning/main.tf
 !provisioning/provider.lock.hcl
 !provisioning/terraform.tfvars.example
+!examples
+!examples/pilot.rs

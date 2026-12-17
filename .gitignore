@@ -12,3 +12,5 @@
 *.tfstate*
 *.auto.tfvars.json
 crash*.log
+
+__pycache__/
