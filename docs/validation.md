@@ -50,3 +50,7 @@ vws run pilot --env VWS_DEMO -- /bin/sh -c 'test "$VWS_DEMO" = test-only:allowed
 
 4. Change the artificial value and run again with a new expected marker. Remove the membership and confirm a new run fails. Test outage behavior and key rotation before production. Confirm CoreDNS, TLS, systemd hardening or cluster policy on the actual deployment.
 5. Run forget before removing the test config. Destroy the disposable server and provider inputs after testing. Review logs using only artificial markers.
+
+## Version 0.2.0
+
+The local provider adds three Rust tests covering rotation, ciphertext integrity, profile binding, permissions, file links and removal. Run `cargo build --locked && python3 tests/headless.py target/debug/vws` with Python 3.11+ for a terminal lifecycle test using the synthetic bw fixture, fresh processes and an empty environment. The Swarm probe was also exercised on a live single-node Linux manager with disposable data. It validates task scheduling, mounts and binary execution; use the separate account check to verify authentication.

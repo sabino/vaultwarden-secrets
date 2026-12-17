@@ -15,3 +15,7 @@ Only run trusted configuration, providers, executables and children. The operato
 ## Incident response
 
 Disable affected jobs, remove membership, revoke sessions and rotate the personal API key and master password as appropriate. Rotate every downstream secret the account could access. Invalidate stale keyring entries, replace provider inputs and run a new check. Report issues privately to the project operator with artificial examples only. Never include vault data or raw CLI logs.
+
+## Local file protection
+
+The local provider uses [RustCrypto XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.10.1/chacha20poly1305/) with a random 32-byte host key, a fresh random 24-byte nonce and authenticated profile metadata (format version, origin, email, user client ID, organization and collection). It refuses symlinked record files and permissive modes and replaces the encrypted record atomically. Keep all ancestor directories trusted. The host key is an ordinary private file, not TPM-bound. The design protects a separated ciphertext copy and detects modification. It cannot protect against full disk compromise, snapshots containing both files, rollback to a prior valid pair or a process with the same UID. Deletion does not erase backups or guarantee forensic erasure.

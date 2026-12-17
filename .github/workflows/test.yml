@@ -12,4 +12,5 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - run: cargo build --locked && python3 tests/headless.py target/debug/vws
       - run: docker stack config -c examples/swarm.yml >/dev/null

@@ -1,9 +1,9 @@
 # vws
 
-Run a trusted Linux program with one field from a dedicated Vaultwarden account. Enroll once in your login keyring or supply credentials through an existing deployment platform. No additional server, database, public port or master password prompt per run while your keyring is unlocked.
+Run a trusted Linux program with one field from a dedicated Vaultwarden account. Enroll once in your login keyring or in an encrypted local store, or supply credentials through an existing deployment platform. No additional server, database or public port is required.
 
 ~~~text
-Linux keyring / mounted files / systemd / trusted JSON helper
+Linux keyring / encrypted local store / mounted files / systemd / trusted JSON helper
                             ↓
                    vws → bw → Vaultwarden
                             ↓
@@ -13,6 +13,18 @@ Linux keyring / mounted files / systemd / trusted JSON helper
 ~~~
 
 This is a launcher for the [Password Manager CLI](https://bitwarden.com/help/cli/). It does not implement the Bitwarden Secrets Manager protocol or take a bws machine token. A personal API key authenticates a user. The user's own master password still unlocks the vault on each cold start. The credential provider handles that step for you.
+
+## Headless VPS
+
+Use the same account configuration as on desktop. Replace its bootstrap table with the following. Choose a private, operator-controlled directory dedicated to the service.
+
+~~~toml
+[bootstrap]
+type = "local"
+directory = "/var/lib/vws/pilot"
+~~~
+
+Run `vws enroll` once from an interactive SSH terminal as the service user. Use `vws check` on later starts without a desktop or password prompt. The local provider keeps a machine-readable key beside the encrypted record. Anyone with both can decrypt it. Prefer mounted credentials on an existing Swarm or Kubernetes cluster. See [deployment choices](docs/deployment.md).
 
 ## Quick start on Linux
 
@@ -28,7 +40,7 @@ test -e ~/.config/vws/config.toml || install -m 600 examples/config.toml ~/.conf
 ~~~
 
 4. Edit the [configuration](examples/config.toml). Specify your canonical HTTPS origin without a trailing slash, exact user email, personal client ID, organization UUID, collection UUID and absolute bw path. For the IDs, use the owner console organization and collection URLs or the ID fields of the signed-in CLI's organization and collection lists. Do not put the client secret or password here. Remove the sample items.demo section until you have an item.
-5. Run the following. The first prompt takes only the personal client secret. The second takes the dedicated user's master password. Both are verified before replacing the keyring record.
+5. Run the following. The first prompt takes only the personal client secret. The second takes the dedicated user's master password. Both are verified before replacing the configured record.
 
 ~~~sh
 vws enroll --gui     # omit --gui for a masked terminal prompt
@@ -56,7 +68,7 @@ The child starts with a minimal PATH and, in environment mode, the requested VWS
 ## Operations
 
 - Use `vws --config /absolute/private.toml check` for additional accounts. No configuration is read from the current directory by default. Use distinct service accounts for different trust boundaries.
-- Re-run enroll after credential rotation. `vws forget` clears the keyring entry matching the configured server, client and collection. Run it before changing those IDs. It does not revoke any server credentials. Clearing this entry affects profiles using the same tuple.
+- Re-run enroll after credential rotation. `vws forget` clears the keyring entry matching the configured server, client and collection. Run it before changing those IDs. With the local provider, forget removes the encrypted account and host key. It does not revoke any server credentials. Clearing this entry affects profiles using the same tuple.
 - Use a fresh invocation after changing a shared item. No background refresh is performed for long-running applications. Expect a full login and sync per invocation. Use at job startup, not on each HTTP request.
 - Read [deployment recipes](docs/deployment.md), [security boundaries](SECURITY.md) and [validation notes](docs/validation.md). This is an early release with no independent security audit.
 

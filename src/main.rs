@@ -1,5 +1,6 @@
 //! Linux launcher for a dedicated, collection-scoped Password Manager account.
 mod bootstrap;
+mod local;
 mod vault;
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
@@ -31,12 +32,12 @@ struct Args {
 enum Action {
     /// Verify identity and collection scope without printing item data
     Check,
-    /// Verify both credentials before storing them in Linux Secret Service
+    /// Verify both credentials before storing them in the configured keyring or local store
     Enroll {
         #[arg(long)]
         gui: bool,
     },
-    /// Delete the local keyring record (does not revoke credentials)
+    /// Delete the stored credentials (does not revoke credentials)
     Forget,
     /// List IDs and names in the allowed collection; names may be sensitive
     List,
@@ -194,7 +195,7 @@ fn main() -> Result<std::process::ExitCode> {
     let cfg = Config::read(&path)?;
     if matches!(a.action, Action::Forget) {
         bootstrap::forget(&cfg)?;
-        eprintln!("Removed local keyring record.");
+        eprintln!("Removed stored credentials.");
         return Ok(std::process::ExitCode::SUCCESS);
     }
     if let Action::Run {
@@ -214,7 +215,7 @@ fn main() -> Result<std::process::ExitCode> {
     let mut session = vault::Vault::open(&cfg, &creds)?;
     if enroll {
         bootstrap::store(&cfg, &creds)?;
-        eprintln!("Verified and saved in Secret Service.");
+        eprintln!("Verified and saved with the configured provider.");
     }
     drop(creds);
     let value = match &a.action {

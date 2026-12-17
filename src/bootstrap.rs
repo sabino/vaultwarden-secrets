@@ -5,6 +5,7 @@ use serde::Serialize;
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Provider {
     Keyring,
+    Local { directory: PathBuf },
     Files { directory: PathBuf },
     Systemd,
     Helper { command: Vec<String> },
@@ -56,6 +57,9 @@ fn keyring(c: &Config, action: &str) -> Result<Command> {
     Ok(cmd)
 }
 pub fn store(c: &Config, creds: &Credentials) -> Result<()> {
+    if let Provider::Local { directory } = &c.bootstrap {
+        return local::save(directory, c, creds);
+    }
     let data = Zeroizing::new(serde_json::to_vec(creds)?);
     let mut p = keyring(c, "store")?
         .stdin(Stdio::piped())
@@ -70,6 +74,9 @@ pub fn store(c: &Config, creds: &Credentials) -> Result<()> {
     Ok(())
 }
 pub fn forget(c: &Config) -> Result<()> {
+    if let Provider::Local { directory } = &c.bootstrap {
+        return local::forget(directory, c);
+    }
     ensure!(
         keyring(c, "clear")?
             .stdout(Stdio::null())
@@ -90,7 +97,7 @@ fn ask(label: &str, gui: bool) -> Result<String> {
             "--hide-text",
             "--no-markup",
             "--width=480",
-            "--title=vws • enroll in GNOME Keyring",
+            "--title=vws • enroll service account",
             "--text",
             label,
         ])
@@ -105,8 +112,8 @@ fn ask(label: &str, gui: bool) -> Result<String> {
 }
 pub fn prompt(c: &Config, gui: bool) -> Result<Credentials> {
     ensure!(
-        matches!(c.bootstrap, Provider::Keyring),
-        "enroll requires keyring"
+        matches!(c.bootstrap, Provider::Keyring | Provider::Local { .. }),
+        "enroll requires keyring or local"
     );
     let mut creds = Credentials {
         client_secret: ask(
@@ -142,6 +149,7 @@ fn files(dir: &Path) -> Result<Credentials> {
 }
 pub fn load(c: &Config) -> Result<Credentials> {
     let mut cmd = match &c.bootstrap {
+        Provider::Local { directory } => return local::load(directory, c)?.checked(),
         Provider::Keyring => keyring(c, "lookup")?,
         Provider::Systemd => {
             return files(Path::new(
