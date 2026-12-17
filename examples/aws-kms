@@ -1,0 +1,10 @@
+#!/bin/bash
+# Provision this script as a trusted, non-writable executable.
+# Arguments: key ARN, absolute path to raw ciphertext, context value.
+set -euo pipefail
+test "$#" = 3
+test "${2:0:1}" = /
+export AWS_PAGER=""
+aws kms decrypt --key-id "$1" --ciphertext-blob "fileb://$2" \
+  --encryption-context "purpose=$3" --query Plaintext --output text |
+  /usr/bin/base64 --decode

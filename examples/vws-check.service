@@ -1,0 +1,19 @@
+[Unit]
+Description=Check the dedicated Vaultwarden identity
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredentialEncrypted=client_secret:/etc/credstore.encrypted/client_secret
+LoadCredentialEncrypted=master_password:/etc/credstore.encrypted/master_password
+LoadCredential=config.toml:/etc/vws/config.toml
+ExecStart=/usr/local/bin/vws --config ${CREDENTIALS_DIRECTORY}/config.toml check
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LimitCORE=0
+UMask=0077
+TimeoutStartSec=240

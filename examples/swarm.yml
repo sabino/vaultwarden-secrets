@@ -1,0 +1,26 @@
+version: "3.8"
+services:
+  check:
+    image: vws-local:0.1.0
+    user: "10001:10001"
+    read_only: true
+    volumes:
+      - /opt/vws/bw:/opt/bw/bw:ro
+    secrets:
+      - { source: vws_config_v1, target: config.toml, uid: "10001", gid: "10001", mode: 0400 }
+      - { source: vws_api_v1, target: client_secret, uid: "10001", gid: "10001", mode: 0400 }
+      - { source: vws_password_v1, target: master_password, uid: "10001", gid: "10001", mode: 0400 }
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.vws == ready
+      restart_policy:
+        condition: none
+secrets:
+  vws_config_v1:
+    external: true
+  vws_api_v1:
+    external: true
+  vws_password_v1:
+    external: true

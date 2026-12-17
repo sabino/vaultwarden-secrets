@@ -1,0 +1,65 @@
+# vws
+
+Run a trusted Linux program with one field from a dedicated Vaultwarden account. Enroll once in your login keyring or supply credentials through an existing deployment platform. No additional server, database, public port or master password prompt per run while your keyring is unlocked.
+
+~~~text
+Linux keyring / mounted files / systemd / trusted JSON helper
+                            ↓
+                   vws → bw → Vaultwarden
+                            ↓
+                 verify scope, fetch, log out
+                            ↓
+              application stdin or VWS_* variable
+~~~
+
+This is a launcher for the [Password Manager CLI](https://bitwarden.com/help/cli/). It does not implement the Bitwarden Secrets Manager protocol or take a bws machine token. A personal API key authenticates a user. The user's own master password still unlocks the vault on each cold start. The credential provider handles that step for you.
+
+## Quick start on Linux
+
+1. Create a dedicated user with its own password and personal API key. Invite it to **exactly one** organization as a regular user, grant **View items** on exactly one collection with passwords visible, accept, then confirm as owner. Keep its personal vault empty. Use a disposable login for testing.
+2. Install a separately verified [bw release](https://github.com/bitwarden/clients/releases) and Rust with Cargo. This version uses GNU timeout at /usr/bin/timeout and a writable /dev/shm. Desktop enrollment also uses /usr/bin/secret-tool and a running Secret Service. Optional GUI prompts use Zenity.
+3. From the checkout, run the following as the desktop user. If a config already exists, edit it instead of installing the example.
+
+~~~sh
+cargo test --locked
+cargo install --locked --path .
+install -d -m 700 ~/.config/vws
+test -e ~/.config/vws/config.toml || install -m 600 examples/config.toml ~/.config/vws/config.toml
+~~~
+
+4. Edit the [configuration](examples/config.toml). Specify your canonical HTTPS origin without a trailing slash, exact user email, personal client ID, organization UUID, collection UUID and absolute bw path. For the IDs, use the owner console organization and collection URLs or the ID fields of the signed-in CLI's organization and collection lists. Do not put the client secret or password here. Remove the sample items.demo section until you have an item.
+5. Run the following. The first prompt takes only the personal client secret. The second takes the dedicated user's master password. Both are verified before replacing the keyring record.
+
+~~~sh
+vws enroll --gui     # omit --gui for a masked terminal prompt
+vws check            # independent login and fresh sync
+vws list             # IDs and quoted names only, still potentially sensitive
+~~~
+
+6. Add an entry to the end of the same file. Replace the sample ID with the disposable login ID from the list. Each login must belong exclusively to the configured collection.
+
+~~~toml
+[items.pilot]
+id = "10000000-0000-4000-8000-000000000004"
+field = "password"
+~~~
+
+7. Verify delivery without printing the value. A successful check exits zero. The Python example reads until EOF. vws does not append a newline.
+
+~~~sh
+vws run pilot -- /usr/bin/python3 -c 'import sys; sys.exit(0 if sys.stdin.buffer.read() else 1)'
+vws run pilot --env VWS_DEMO -- /bin/sh -c 'test -n "$VWS_DEMO"'
+~~~
+
+The child starts with a minimal PATH and, in environment mode, the requested VWS_* variable. Use an absolute executable, supply arguments after -- and keep secrets out of arguments. Login fields support password and username. Secure notes support notes. There is no plaintext get command. A trusted child can still expose its input. Child exit status is propagated on successful delivery.
+
+## Operations
+
+- Use `vws --config /absolute/private.toml check` for additional accounts. No configuration is read from the current directory by default. Use distinct service accounts for different trust boundaries.
+- Re-run enroll after credential rotation. `vws forget` clears the keyring entry matching the configured server, client and collection. Run it before changing those IDs. It does not revoke any server credentials. Clearing this entry affects profiles using the same tuple.
+- Use a fresh invocation after changing a shared item. No background refresh is performed for long-running applications. Expect a full login and sync per invocation. Use at job startup, not on each HTTP request.
+- Read [deployment recipes](docs/deployment.md), [security boundaries](SECURITY.md) and [validation notes](docs/validation.md). This is an early release with no independent security audit.
+
+## Project boundaries
+
+Original launcher code is provided under MIT. The separate bw executable and external programs retain their own licenses. This repository includes no Bitwarden SDK or server code, no bundled bw binary, and no claim of official affiliation or formal clean-room certification. Review vendor licenses before distributing an image with additional tools.

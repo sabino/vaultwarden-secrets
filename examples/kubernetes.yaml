@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vws-check
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: stage
+          image: vws-local:0.1.0
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              umask 077
+              for key in config.toml client_secret master_password; do
+                install -m 0400 "/source/$key" "/runtime/$key"
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: source, mountPath: /source, readOnly: true}
+            - {name: runtime, mountPath: /runtime}
+      containers:
+        - name: check
+          # Supply a private image with the verified bw executable at /opt/bw/bw.
+          image: vws-with-bw:local
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: runtime, mountPath: /run/secrets, readOnly: true}
+      volumes:
+        - name: source
+          secret:
+            secretName: vws-bootstrap
+            defaultMode: 0444
+        - name: runtime
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}

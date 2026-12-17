@@ -1,0 +1,17 @@
+# Security model
+
+Only run trusted configuration, providers, executables and children. The operator controls the machine, configuration paths and all parent directories. This is a convenience boundary for a dedicated account. It cannot isolate an untrusted caller that controls the same Unix identity. Do not run it as a privileged wrapper for arbitrary users or accept paths, commands, aliases or configurations from untrusted jobs.
+
+## Trust boundaries
+
+- The login keyring stores both bootstrap values together. Local programs with keyring access may retrieve them. Use a separate OS account or isolated runner when appropriate. A locked keyring may prompt. A compromised host administrator can obtain plaintext.
+- The web service identity is a normal Password Manager account. It can write its own private vault. Verify read-only shared grants in the admin console. Some bw releases omit permission flags, including the tested build. The launcher rejects explicit writable, managed or hidden-password flags when present. It cannot establish read-only status from omitted fields.
+- bw may sync the whole authorized vault. vws verifies the configured server URL reported by bw, user ID, email, single organization and single collection. An item must match its ID, type, organization and sole collection and not be deleted. These checks constrain delivery, not the scope of the underlying credentials. Use a separate account even for small jobs.
+- Supply a trusted HTTPS origin and validate reverse proxy, advertised API, identity URLs, DNS and certificates before deployment. The status check does not independently audit network redirects or discover a compromised server. No TLS bypass is provided.
+- Keyring and helper results go through pipes. The trusted helper inherits the caller environment so workload identities work. bw receives a cleared environment with the minimum required credentials per step. Same-user inspection of process environments, memory, file descriptors and crash tools may expose values. The launcher disables ordinary core files, zeroizes selected buffers, and suppresses bw output on errors. Parsed JSON, OS buffers, child processes and third-party tools can retain copies. Do not enable shell tracing or diagnostic recording.
+- Private mode checks apply to the config and mounted credential files. Symlinks are followed for projected volumes. Secure parent directories against replacement. The launcher uses a fresh temporary profile under /dev/shm. Memory filesystems may swap. Logout is attempted on ordinary errors. A failed logout prevents child launch. Forced termination may leave a profile; inspect orphaned vws-* directories privately after stopping affected tasks.
+- Children inherit the process UID, current working directory and ordinary file access. Environment scrubbing alone does not prevent access to bootstrap files, the keyring or metadata endpoints. Run the fetch in a dedicated init job and deliver one value over an isolated channel for less-trusted applications. Prevent access to original mounts and workload identity. Avoid network listeners and shared vault profiles.
+
+## Incident response
+
+Disable affected jobs, remove membership, revoke sessions and rotate the personal API key and master password as appropriate. Rotate every downstream secret the account could access. Invalidate stale keyring entries, replace provider inputs and run a new check. Report issues privately to the project operator with artificial examples only. Never include vault data or raw CLI logs.

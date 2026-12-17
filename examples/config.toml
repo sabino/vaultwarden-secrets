@@ -1,0 +1,14 @@
+# Replace every example value. Keep this file private and operator-controlled.
+server = "https://vault.example.org"
+email = "automation@example.org"
+client_id = "user.10000000-0000-4000-8000-000000000001"
+organization = "10000000-0000-4000-8000-000000000002"
+collection = "10000000-0000-4000-8000-000000000003"
+bw = "/usr/local/bin/bw"
+
+[bootstrap]
+type = "keyring"
+
+[items.demo]
+id = "10000000-0000-4000-8000-000000000004"
+field = "password"
