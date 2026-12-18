@@ -75,3 +75,18 @@ class Lifecycle(unittest.TestCase):
         ):
             self.assertEqual(self.app.sync("s:known"), "deny")
             schedule.assert_called_once()
+
+    def test_distinct_persistent_worker_ids(self):
+        def stage(name):
+            with tempfile.TemporaryDirectory() as directory:
+                h.stage_device(name, directory)
+                path = Path(directory) / "device-id"
+                self.assertEqual(path.stat().st_mode & 0o777, 0o400)
+                return path.read_text()
+
+        first = stage("worker-a")
+        self.assertEqual(first, stage("worker-a"))
+        self.assertNotEqual(first, stage("worker-b"))
+        (h.STATE / "worker-a.device").write_text("invalid")
+        with self.assertRaises(ValueError):
+            stage("worker-a")

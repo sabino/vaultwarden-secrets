@@ -12,7 +12,7 @@ This preview targets private, single-manager Linux applications on CapRover 1.17
 
 ## Pilot environment
 
-Build the launcher with `docker build -t vws-local:0.4.0 .` and the diagnostic app with `docker build --target pilot -t vws-pilot:0.4.0 .`. Install a verified compatible bw at /opt/vws/bw. Restrict writes to images, helper, config and installation paths to the operator. Supply a short-lived CapRover session token at /etc/vws/token (root, 0600) through a private channel. Renew it before expiration. Do not mount this file in the daemon.
+Build the launcher with `docker build -t vws-local:0.4.1 .` and the diagnostic app with `docker build --target pilot -t vws-pilot:0.4.0 .`. Install a verified compatible bw at /opt/vws/bw. Restrict writes to images, helper, config and installation paths to the operator. Supply a short-lived CapRover session token at /etc/vws/token (root, 0600) through a private channel. Renew it before expiration. Do not mount this file in the daemon.
 
 Install helper.py in /opt/vws, predeploy.js and policy.json in /etc/vws, and [the systemd unit](../integrations/caprover/vws-helper.service) under /etc/systemd/system. Mount /captain/vws, owned by root and group 10001 with mode 0750, read-only at /run/vws in the scheduler. Captain needs its normal /captain bind. Use user and group 10001 for the scheduler. The socket is group writable. Keep other containers and users outside that group and mount.
 
@@ -53,3 +53,11 @@ Use a dedicated private PostgreSQL service with alias srv-captain--vws-test-db, 
 The adapter supports one managed binding per app and JSON service overrides. It expects an app-specific check command and a file-capable probe image for rollback. Its fixture option is for disposable transport testing only. The hook runs after build. Direct Docker updates, removal of the hook by an administrator and native Swarm rollback bypass it. CapRover can persist desired settings before a denied rollout. Review those settings before retrying. A failed rollout can require manual cleanup. The helper cannot attest to application code, erase leaked secrets or invalidate credentials at their destination.
 
 Run `python3 -m unittest discover -s integrations/caprover` and `cargo test --locked`. Before enrolling another app, exercise both delivery modes, authorization failures, tight and long freshness limits, overlapping triggers and each deployment path on disposable credentials. Check the application and live tasks, not just the build result.
+
+## Device identity and login alerts
+
+Since 0.4.1 the host helper creates a random UUID per enrolled app under /var/lib/vws/APP.device. Keep that directory persistent, root-owned and private. Each fetch receives only its own ID under the temporary read-only delivery mount. A new CLI profile is still created for each job and discarded at logout. No vault cache, refresh token or session key is reused.
+
+The first login from a new worker should generate a new-device notification. Later jobs use the same installation ID. Keep real login alerts enabled. Give separate managers independent IDs. When replacing or retiring an installation, remove its server-side device authorization and start with a new ID. Never commit an ID, clone another device or derive one from a public identifier.
+
+Standalone jobs can set VWS_DEVICE_ID_FILE to an absolute path to a private, mode-0400 file containing a random UUIDv4. Generate it once per worker, for example with uuidgen --random in a private directory with umask 077. Without this option standalone jobs continue to use disposable identities. The integration checks the bw profile field global_applicationId_appId before login and fails closed if the configured file or the expected field is missing. This field is internal to bw. Recheck compatibility on upgrades. Tested with bw 2026.11.2.

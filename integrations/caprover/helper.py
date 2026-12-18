@@ -2,14 +2,14 @@
 """Restricted single-manager CapRover adapter. Keep policy, state and script root-owned."""
 
 import urllib.request, urllib.error, hashlib, http.client, json, os, re, secrets, socket, socketserver, ssl, struct
-import subprocess, tempfile, threading, time
+import subprocess, tempfile, threading, time, uuid
 from pathlib import Path
 
 BASE = Path("/etc/vws")
 STATE = Path("/var/lib/vws")
 HOOK = Path("/captain/vws")
 CONTROL = HOOK / "control.sock"
-VM = "vws-local:0.4.0"
+VM = "vws-local:0.4.1"
 
 
 def digest(data):
@@ -76,6 +76,21 @@ def unreachable(origin):
         return True
 
 
+def stage_device(app, directory):
+    """Persist one random installation identity per app, private to this manager."""
+    path = STATE / (app + ".device")
+    if not path.exists():
+        save(path, str(uuid.uuid4()))
+    device = uuid.UUID(json.loads(path.read_text()))
+    if device.version != 4:
+        raise ValueError("invalid device ID")
+    target = Path(directory) / "device-id"
+    target.write_text(str(device))
+    target.chmod(0o400)
+    if os.geteuid() == 0:
+        os.chown(target, 10001, 10001)
+
+
 def fetch(app, policy):
     # A separate, short-lived mount for every fetch. No secret bytes in task logs.
     job = "vws-job-" + secrets.token_hex(10)
@@ -126,7 +141,9 @@ def fetch(app, policy):
                 "exec /usr/local/bin/vws deliver /delivery/receive < /run/secrets/fixture",
             ]
         else:
+            stage_device(app, directory)
             cmd += [
+                "--env", "VWS_DEVICE_ID_FILE=/delivery/device-id",
                 "--mount",
                 "type=bind,source=/opt/vws/bw,target=/opt/bw/bw,readonly",
             ]

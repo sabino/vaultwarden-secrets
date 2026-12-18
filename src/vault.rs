@@ -10,6 +10,27 @@ pub struct Vault<'a> {
     session: Zeroizing<String>,
     logged_in: bool,
 }
+// Only carry the random installation ID across jobs, never a session or vault cache.
+fn set_device(profile: &Path, source: &Path) -> Result<()> {
+    private(source)?;
+    let raw = fs::read_to_string(source)?;
+    let device = raw.trim();
+    id(device)?;
+    ensure!(
+        device.as_bytes()[14] == b'4',
+        "expected a random device UUID"
+    );
+    let path = profile.join("data.json");
+    let mut state: Value = serde_json::from_slice(&fs::read(&path)?)?;
+    let slot = state
+        .get_mut("global_applicationId_appId")
+        .filter(|v| v.is_string())
+        .context("unsupported bw profile format; refusing a new device login")?;
+    *slot = Value::String(device.to_owned());
+    fs::write(path, serde_json::to_vec(&state)?)?;
+    Ok(())
+}
+
 impl<'a> Vault<'a> {
     fn command(&self, args: &[&str]) -> Command {
         let mut p = Command::new("/usr/bin/timeout");
@@ -72,6 +93,9 @@ impl<'a> Vault<'a> {
             logged_in: false,
         };
         s.call(&["config", "server", &cfg.server])?;
+        if let Some(source) = env::var_os("VWS_DEVICE_ID_FILE") {
+            set_device(s.profile.path(), Path::new(&source))?;
+        }
         s.verify(false)?;
         Self::ok(
             s.command(&["login", "--apikey"])
@@ -172,5 +196,34 @@ impl<'a> Vault<'a> {
 impl Drop for Vault<'_> {
     fn drop(&mut self) {
         let _ = self.close();
+    }
+}
+
+#[cfg(test)]
+mod device_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    #[test]
+    fn only_identity_is_transferred() {
+        let d = tempfile::tempdir().unwrap();
+        let source = d.path().join("device");
+        let path = d.path().join("data.json");
+        let uuid = "10b994c6-bff0-4034-97e6-9f43af689802";
+        fs::write(&source, uuid).unwrap();
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o400)).unwrap();
+        fs::write(
+            &path,
+            r#"{"stateVersion":87,"global_applicationId_appId":"new"}"#,
+        )
+        .unwrap();
+        set_device(d.path(), &source).unwrap();
+        let actual: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(
+            actual,
+            serde_json::json!({"stateVersion":87,"global_applicationId_appId":uuid})
+        );
+        fs::write(&path, "{}").unwrap();
+        assert!(set_device(d.path(), &source).is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "{}");
     }
 }
